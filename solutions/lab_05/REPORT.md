@@ -6,6 +6,101 @@
 
 ## Архитектура приложения
 
+### Диаграмма классов
+
+```mermaid
+classDiagram
+    class CourseTrackerError
+    class ValidationError
+    class DuplicateError
+    class NotFoundError
+    class StorageError
+    CourseTrackerError <|-- ValidationError
+    CourseTrackerError <|-- DuplicateError
+    CourseTrackerError <|-- NotFoundError
+    CourseTrackerError <|-- StorageError
+
+    class Student {
+        +str student_id
+        +str full_name
+        +str group
+        +date registered_at
+        +bool active
+    }
+    class LabWork {
+        +str lab_id
+        +str title
+        +float max_score
+        +date deadline
+        +set~str~ tags
+        +str description
+    }
+    class Submission {
+        +str student_id
+        +str laboratory_id
+        +int attempt
+        +float score
+        +str comment
+        +str status
+        +datetime submitted_at
+    }
+    class SubmissionHistory {
+        -tuple~Submission~ _submissions
+        +__iter__() Iterator~Submission~
+        +__len__() int
+    }
+    class Course {
+        +dict~str, Student~ students
+        +dict~str, LabWork~ labs
+        +list~Submission~ submissions
+        +__len__() int
+        +__contains__(student_id) bool
+        +__iter__() Iterator~Student~
+        +iter_submissions() Iterator~Submission~
+        +clone() Course
+    }
+    class CourseService {
+        +Course course
+        +Path state_path
+        -list~Course~ _undo_stack
+        -Course _manual_snapshot
+        +transaction() ContextManager
+        +add_student() Student
+        +add_lab() LabWork
+        +submit() Submission
+        +report_student() dict
+        +report_group() dict
+        +top_students() list
+        +undo() None
+        +memory_stats() dict
+        +memory_profile() dict
+    }
+
+    Course "1" *-- "0..*" Student : students
+    Course "1" *-- "0..*" LabWork : labs
+    Course "1" *-- "0..*" Submission : submissions
+    CourseService "1" *-- "1" Course : управляет
+    SubmissionHistory ..> Submission : лениво обходит
+```
+
+### Диаграмма зависимостей модулей
+
+```mermaid
+flowchart TD
+    MAIN["__main__.py"] --> CLI["cli.py"]
+    MAIN --> SRV["services.py"]
+    CLI --> SRV
+    CLI --> EXC["exceptions.py"]
+    SRV --> MOD["models.py"]
+    SRV --> STR["storage.py"]
+    SRV --> EXC
+    STR --> MOD
+    STR --> EXC
+    MOD --> EXC
+```
+
+Приложение разделено на слои без циклических зависимостей: `models.py` описывает сущности и их инварианты, `storage.py` отвечает за сериализацию JSON/CSV и атомарную запись, `services.py` реализует бизнес-логику, отчёты, транзакции, логирование и профилирование памяти, а `cli.py` отвечает только за разбор команд и вывод.
+
 ### Обоснование выбора коллекций
 
 | Данные | Коллекция | Обоснование |
@@ -75,6 +170,36 @@
 - **Дополнительная память:** $O(L)$ на отсортированный список и результат.
 
 ## Ссылочная модель, снимки и транзакции
+
+### Схема ссылок текущего состояния и независимого снимка
+
+Для команд `snapshot create`, `undo` и отката `transaction()` используется `Course.clone()`, вызывающий `copy.deepcopy(self)`. В результате создаются полностью независимые копии внешнего контейнера `Course`, словарей `students` и `labs`, списка `submissions` и всех вложенных объектов (`Student`, `LabWork`, `Submission`), поэтому изменение текущего состояния не затрагивает снимок:
+
+```mermaid
+flowchart LR
+    SRV["CourseService"]
+    CUR["self.course (Course #1)"]
+    SNAP["_manual_snapshot (Course #2)"]
+
+    ST1["students dict #1"]
+    SUB1["submissions list #1"]
+    S1A["Student('s001', active=False)"]
+    S2A["Student('s002', active=True)"]
+
+    ST2["students dict #2"]
+    SUB2["submissions list #2"]
+    S1B["Student('s001', active=True)"]
+
+    SRV -->|"course"| CUR
+    SRV -->|"_manual_snapshot"| SNAP
+    CUR --> ST1
+    CUR --> SUB1
+    ST1 --> S1A
+    ST1 --> S2A
+    SNAP --> ST2
+    SNAP --> SUB2
+    ST2 --> S1B
+```
 
 ## Анализ памяти (список против генератора)
 
