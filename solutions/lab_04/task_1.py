@@ -72,4 +72,7 @@ if __name__ == "__main__":
     print("my_enumerate(StepRange):", list(my_enumerate(StepRange(2, 11, 3))))
 
     print("my_zip(list, str):", list(my_zip([1, 2, 3, 4], "ab")))
-    print("my_zip(gen, StepRange):", list(my_zip((x * 10 for x in range(5)), StepRange(2, 11, 3))))
+    print(
+        "my_zip(gen, StepRange):",
+        list(my_zip((x * 10 for x in range(5)), StepRange(2, 11, 3))),
+    )

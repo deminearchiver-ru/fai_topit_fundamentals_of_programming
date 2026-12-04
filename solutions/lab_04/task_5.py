@@ -35,7 +35,9 @@ class CourseEvent(ABC):
 class SubmissionEvent(CourseEvent):
     """Событие сдачи лабораторной работы на основе объекта Submission."""
 
-    def __init__(self, submission: Submission, timestamp: datetime | None = None) -> None:
+    def __init__(
+        self, submission: Submission, timestamp: datetime | None = None
+    ) -> None:
         """Инициализирует событие сдачи объектом Submission."""
         super().__init__(timestamp)
         self.submission = submission
@@ -66,7 +68,9 @@ class AttendanceEvent(CourseEvent):
     ) -> None:
         """Инициализирует событие посещения занятия."""
         if not student_id.strip() or not topic.strip():
-            raise ValueError("Идентификатор студента и тема занятия не могут быть пустыми.")
+            raise ValueError(
+                "Идентификатор студента и тема занятия не могут быть пустыми."
+            )
         super().__init__(timestamp)
         self._student_id = student_id
         self.topic = topic.strip()
@@ -95,7 +99,9 @@ class CommentEvent(CourseEvent):
     ) -> None:
         """Инициализирует событие комментария."""
         if not student_id.strip() or not author.strip() or not text.strip():
-            raise ValueError("Идентификатор студента, автор и текст комментария не могут быть пустыми.")
+            raise ValueError(
+                "Идентификатор студента, автор и текст комментария не могут быть пустыми."
+            )
         super().__init__(timestamp)
         self._student_id = student_id
         self.author = author.strip()
@@ -123,7 +129,9 @@ class DeadlineEvent(CourseEvent):
     ) -> None:
         """Инициализирует событие дедлайна."""
         if not student_id.strip() or not laboratory_id.strip():
-            raise ValueError("Идентификатор студента и лабораторной работы не могут быть пустыми.")
+            raise ValueError(
+                "Идентификатор студента и лабораторной работы не могут быть пустыми."
+            )
         super().__init__(timestamp)
         self._student_id = student_id
         self.laboratory_id = laboratory_id.strip()
@@ -276,16 +284,42 @@ if __name__ == "__main__":
 
     journal = CourseJournal(
         [
-            AttendanceEvent("st_01", "Итераторы и генераторы", True, datetime(2026, 11, 10, 10, 0)),
-            AttendanceEvent("st_02", "Итераторы и генераторы", True, datetime(2026, 11, 10, 10, 0)),
-            AttendanceEvent("st_03", "Итераторы и генераторы", False, datetime(2026, 11, 10, 10, 0)),
-            DeadlineEvent("st_01", "lab_04", datetime(2026, 11, 15, 23, 59), datetime(2026, 11, 10, 12, 0)),
+            AttendanceEvent(
+                "st_01", "Итераторы и генераторы", True, datetime(2026, 11, 10, 10, 0)
+            ),
+            AttendanceEvent(
+                "st_02", "Итераторы и генераторы", True, datetime(2026, 11, 10, 10, 0)
+            ),
+            AttendanceEvent(
+                "st_03", "Итераторы и генераторы", False, datetime(2026, 11, 10, 10, 0)
+            ),
+            DeadlineEvent(
+                "st_01",
+                "lab_04",
+                datetime(2026, 11, 15, 23, 59),
+                datetime(2026, 11, 10, 12, 0),
+            ),
             SubmissionEvent(submissions[0], datetime(2026, 11, 12, 14, 15)),
-            CommentEvent("st_01", "Преподаватель", "Добавить проверку нулевого шага", datetime(2026, 11, 12, 18, 0)),
+            CommentEvent(
+                "st_01",
+                "Преподаватель",
+                "Добавить проверку нулевого шага",
+                datetime(2026, 11, 12, 18, 0),
+            ),
             SubmissionEvent(submissions[2], datetime(2026, 11, 13, 11, 30)),
             SubmissionEvent(submissions[1], datetime(2026, 11, 13, 19, 45)),
-            CommentEvent("st_01", "Преподаватель", "Замечания устранены", datetime(2026, 11, 14, 9, 20)),
-            DeadlineEvent("st_03", "lab_04", datetime(2026, 11, 15, 23, 59), datetime(2026, 11, 14, 12, 0)),
+            CommentEvent(
+                "st_01",
+                "Преподаватель",
+                "Замечания устранены",
+                datetime(2026, 11, 14, 9, 20),
+            ),
+            DeadlineEvent(
+                "st_03",
+                "lab_04",
+                datetime(2026, 11, 15, 23, 59),
+                datetime(2026, 11, 14, 12, 0),
+            ),
             SubmissionEvent(submissions[3], datetime(2026, 11, 15, 16, 10)),
         ]
     )
@@ -323,7 +357,9 @@ if __name__ == "__main__":
         f"Среднее: {sum(score_view) / len(scores_first):.2f}"
     )
 
-    print("\n=== FilteredJournalView (именованная функция, lambda, повторный обход) ===")
+    print(
+        "\n=== FilteredJournalView (именованная функция, lambda, повторный обход) ==="
+    )
     high_scores = FilteredJournalView(journal, is_high_score_submission)
     print("1-й обход (именованная функция, балл >= 90):")
     print(render_timeline(high_scores))

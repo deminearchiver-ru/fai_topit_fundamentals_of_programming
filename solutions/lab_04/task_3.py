@@ -14,7 +14,9 @@ def read_measurements(lines: Iterable[str]) -> Iterator[float]:
             yield float(stripped)
 
 
-def filter_range(values: Iterable[float], minimum: float, maximum: float) -> Iterator[float]:
+def filter_range(
+    values: Iterable[float], minimum: float, maximum: float
+) -> Iterator[float]:
     """Пропускает только значения из закрытого диапазона."""
     if minimum > maximum:
         raise ValueError("Нижняя граница диапазона не может превышать верхнюю.")
@@ -49,7 +51,9 @@ def take(n: int, iterable: Iterable[T]) -> Iterator[T]:
 def drop(n: int, iterable: Iterable[T]) -> Iterator[T]:
     """Лениво пропускает первые n элементов и выдает остальные."""
     if n < 0:
-        raise ValueError("Количество пропускаемых элементов не может быть отрицательным.")
+        raise ValueError(
+            "Количество пропускаемых элементов не может быть отрицательным."
+        )
     iterator = iter(iterable)
     for _ in range(n):
         try:
@@ -128,7 +132,9 @@ if __name__ == "__main__":
 
     print("\n=== Универсальные генераторы take, drop, batch ===")
     stream_lines = [str(10.0 + i) for i in range(12)]
-    stream_pipeline = build_pipeline(stream_lines, minimum=0.0, maximum=50.0, window_size=3)
+    stream_pipeline = build_pipeline(
+        stream_lines, minimum=0.0, maximum=50.0, window_size=3
+    )
     batched = list(batch(take(6, drop(1, stream_pipeline)), size=2))
     print("Пакеты после drop(1) -> take(6) -> batch(2):", batched)
 
@@ -149,6 +155,12 @@ if __name__ == "__main__":
     lazy_sum, lazy_peak = measure_peak_memory(run_lazy)
     eager_sum, eager_peak = measure_peak_memory(run_eager)
 
-    print(f"Ленивый конвейер: сумма={lazy_sum:.1f}, пик памяти={lazy_peak:,} байт ({lazy_peak / 1024:.1f} КБ)")
-    print(f"Списки на каждом этапе: сумма={eager_sum:.1f}, пик памяти={eager_peak:,} байт ({eager_peak / 1024:.1f} КБ)")
-    print(f"Отношение пиковой памяти (списки / генераторы): {eager_peak / lazy_peak:.1f}x")
+    print(
+        f"Ленивый конвейер: сумма={lazy_sum:.1f}, пик памяти={lazy_peak:,} байт ({lazy_peak / 1024:.1f} КБ)"
+    )
+    print(
+        f"Списки на каждом этапе: сумма={eager_sum:.1f}, пик памяти={eager_peak:,} байт ({eager_peak / 1024:.1f} КБ)"
+    )
+    print(
+        f"Отношение пиковой памяти (списки / генераторы): {eager_peak / lazy_peak:.1f}x"
+    )

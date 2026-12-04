@@ -60,8 +60,13 @@ class StepRange:
         if not isinstance(value, int) or isinstance(value, bool):
             return False
         if self.step > 0:
-            return self.start <= value < self.stop and (value - self.start) % self.step == 0
-        return self.stop < value <= self.start and (self.start - value) % (-self.step) == 0
+            return (
+                self.start <= value < self.stop
+                and (value - self.start) % self.step == 0
+            )
+        return (
+            self.stop < value <= self.start and (self.start - value) % (-self.step) == 0
+        )
 
     def __repr__(self) -> str:
         """Возвращает однозначное строковое представление диапазона."""
@@ -104,12 +109,24 @@ if __name__ == "__main__":
     it1 = iter(numbers)
     it2 = iter(numbers)
     print(f"Старт:      it1.current={it1.current}, it2.current={it2.current}")
-    print(f"next(it1) -> {next(it1)} | it1.current={it1.current}, it2.current={it2.current}")
-    print(f"next(it1) -> {next(it1)} | it1.current={it1.current}, it2.current={it2.current}")
-    print(f"next(it2) -> {next(it2)} | it1.current={it1.current}, it2.current={it2.current}")
-    print(f"next(it1) -> {next(it1)} | it1.current={it1.current}, it2.current={it2.current}")
-    print(f"next(it2) -> {next(it2)} | it1.current={it1.current}, it2.current={it2.current}")
-    print(f"next(it2) -> {next(it2)} | it1.current={it1.current}, it2.current={it2.current}")
+    print(
+        f"next(it1) -> {next(it1)} | it1.current={it1.current}, it2.current={it2.current}"
+    )
+    print(
+        f"next(it1) -> {next(it1)} | it1.current={it1.current}, it2.current={it2.current}"
+    )
+    print(
+        f"next(it2) -> {next(it2)} | it1.current={it1.current}, it2.current={it2.current}"
+    )
+    print(
+        f"next(it1) -> {next(it1)} | it1.current={it1.current}, it2.current={it2.current}"
+    )
+    print(
+        f"next(it2) -> {next(it2)} | it1.current={it1.current}, it2.current={it2.current}"
+    )
+    print(
+        f"next(it2) -> {next(it2)} | it1.current={it1.current}, it2.current={it2.current}"
+    )
 
     print("\n=== Проверка __contains__ и сравнение числа операций ===")
     large = StepRange(0, 1_000_000, 3)

@@ -73,7 +73,11 @@ class Student:
 
     def best_score(self, laboratory_id: str) -> float | None:
         """Возвращает лучший балл по указанной лабораторной работе или None."""
-        scores = [item.score for item in self._submissions if item.laboratory_id == laboratory_id]
+        scores = [
+            item.score
+            for item in self._submissions
+            if item.laboratory_id == laboratory_id
+        ]
         return max(scores) if scores else None
 
     def sorted_submissions(self) -> list[Submission]:
@@ -114,7 +118,9 @@ class Course:
     def add_student(self, student: Student) -> None:
         """Регистрирует студента в курсе, запрещая дублирование идентификатора."""
         if student.student_id in self._students:
-            raise ValueError(f"Студент {student.student_id!r} уже зарегистрирован в курсе.")
+            raise ValueError(
+                f"Студент {student.student_id!r} уже зарегистрирован в курсе."
+            )
         self._students[student.student_id] = student
 
     def get_student(self, student_id: str) -> Student:
@@ -165,7 +171,9 @@ if __name__ == "__main__":
         course.add_student(student)
 
     print("\n=== Регистрация сдач и работа протоколов Python ===")
-    s1 = Submission("st_01", "lab_04", attempt=2, score=92.0, comment="Исправлены замечания")
+    s1 = Submission(
+        "st_01", "lab_04", attempt=2, score=92.0, comment="Исправлены замечания"
+    )
     s2 = Submission("st_01", "lab_04", attempt=1, score=78.0, comment="Первая версия")
     s3 = Submission("st_01", "lab_03", attempt=1, score=88.0)
     course.submit(s1)
@@ -185,12 +193,20 @@ if __name__ == "__main__":
     print("Тип anna.submissions:", type(anna.submissions).__name__)
 
     print("\n=== Сравнение и сортировка без мутации внутреннего списка ===")
-    s2_copy = Submission("st_01", "lab_04", attempt=1, score=78.0, comment="Первая версия")
+    s2_copy = Submission(
+        "st_01", "lab_04", attempt=1, score=78.0, comment="Первая версия"
+    )
     print("s2 == s2_copy:", s2 == s2_copy)
     print("s1 == s2:", s1 == s2)
     print("Порядок добавления:", [(item.attempt, item.score) for item in anna])
-    print("Отсортированный вид:", [(item.attempt, item.score) for item in anna.sorted_submissions()])
-    print("Внутренний порядок после сортировки:", [(item.attempt, item.score) for item in anna])
+    print(
+        "Отсортированный вид:",
+        [(item.attempt, item.score) for item in anna.sorted_submissions()],
+    )
+    print(
+        "Внутренний порядок после сортировки:",
+        [(item.attempt, item.score) for item in anna],
+    )
 
     print("\n=== Рейтинг студентов ===")
     for rank, student in enumerate(course.top_students(limit=3), start=1):
