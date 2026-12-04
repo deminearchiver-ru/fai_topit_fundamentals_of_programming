@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
+import copy
 from dataclasses import InitVar, dataclass, field
 from datetime import date, datetime
 
@@ -175,3 +176,42 @@ class SubmissionHistory:
     def __len__(self) -> int:
         """Возвращает число попыток в отфильтрованной истории."""
         return sum(1 for _ in self)
+
+
+class Course:
+    """Контейнер состояния учебного курса: студенты, лабораторные работы и попытки."""
+
+    def __init__(self) -> None:
+        """Инициализирует пустое состояние курса."""
+        self.students: dict[str, Student] = {}
+        self.labs: dict[str, LabWork] = {}
+        self.submissions: list[Submission] = []
+
+    def __len__(self) -> int:
+        """Возвращает количество зарегистрированных студентов."""
+        return len(self.students)
+
+    def __contains__(self, student_id: object) -> bool:
+        """Проверяет, зарегистрирован ли студент с данным идентификатором."""
+        return student_id in self.students
+
+    def __iter__(self) -> Iterator[Student]:
+        """Позволяет многократно и независимо обходить студентов курса."""
+        return iter(self.students.values())
+
+    def iter_submissions(
+        self,
+        student_id: str | None = None,
+        lab_id: str | None = None,
+    ) -> Iterator[Submission]:
+        """Лениво перебирает попытки сдачи с опциональной фильтрацией."""
+        for item in self.submissions:
+            if student_id is not None and item.student_id != student_id:
+                continue
+            if lab_id is not None and item.laboratory_id != lab_id:
+                continue
+            yield item
+
+    def clone(self) -> Course:
+        """Создает глубокую независимую копию состояния курса."""
+        return copy.deepcopy(self)

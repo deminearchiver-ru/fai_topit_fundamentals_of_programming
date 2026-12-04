@@ -6,6 +6,7 @@ import pytest
 
 from course_tracker.exceptions import ValidationError
 from course_tracker.models import (
+    Course,
     LabWork,
     Student,
     Submission,
@@ -65,6 +66,25 @@ def test_submission_rejects_out_of_range_score():
 
     with pytest.raises(ValidationError):
         Submission(student_id="s001", laboratory_id="lab_01", attempt=1, score=-1)
+
+
+def test_course_special_methods_and_independent_iteration():
+    course = Course()
+    s1 = Student("s001", "Анна Смирнова", "P3120")
+    s2 = Student("s002", "Борис Иванов", "P3120")
+    course.students[s1.student_id] = s1
+    course.students[s2.student_id] = s2
+
+    assert len(course) == 2
+    assert "s001" in course
+    assert "s999" not in course
+
+    it1 = iter(course)
+    it2 = iter(course)
+    assert next(it1).student_id == "s001"
+    assert next(it2).student_id == "s001"
+    assert next(it1).student_id == "s002"
+    assert [student.student_id for student in course] == ["s001", "s002"]
 
 
 def test_submission_history_supports_repeated_independent_traversal():
