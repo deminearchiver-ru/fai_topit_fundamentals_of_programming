@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Generator, Iterable, Iterator
 from contextlib import contextmanager
 from datetime import date
 import functools
@@ -96,7 +96,7 @@ class CourseService:
         self._manual_snapshot: Course | None = None
 
     @contextmanager
-    def transaction(self) -> Iterator[None]:
+    def transaction(self) -> Generator[None]:
         """Выполняет блок изменений транзакционно: при ошибке откатывает состояние."""
         backup = self.course.clone()
         try:
