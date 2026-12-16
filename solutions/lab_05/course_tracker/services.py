@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator, Iterable, Iterator
-from contextlib import contextmanager
-from datetime import date
 import functools
 import logging
 import math
-from pathlib import Path
 import sys
 import time
 import tracemalloc
-from typing import Any, ParamSpec, TypeVar
+from collections.abc import Callable, Generator, Iterable, Iterator
+from contextlib import contextmanager
+from datetime import date
+from pathlib import Path
+from typing import Any, ParamSpec, TypedDict, TypeVar
 
 from course_tracker.exceptions import (
     CourseTrackerError,
@@ -43,8 +43,15 @@ P = ParamSpec("P")
 R = TypeVar("R")
 
 
+class _ProfileRow(TypedDict):
+    student_id: str
+    average_score: float
+    completed_labs: int
+
+
 def log_operation(func: Callable[P, R]) -> Callable[P, R]:
     """Декоратор логирования вызовов, времени выполнения и ошибок сервисных операций."""
+    op_name = getattr(func, "__name__", repr(func))
 
     @functools.wraps(func)
     def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
@@ -53,10 +60,10 @@ def log_operation(func: Callable[P, R]) -> Callable[P, R]:
             result = func(*args, **kwargs)
         except Exception as err:
             elapsed_ms = (time.perf_counter() - started) * 1000
-            logger.warning("Ошибка в %s (%.2f мс): %s", func.__name__, elapsed_ms, err)
+            logger.warning("Ошибка в %s (%.2f мс): %s", op_name, elapsed_ms, err)
             raise
         elapsed_ms = (time.perf_counter() - started) * 1000
-        logger.info("Выполнено %s (%.2f мс)", func.__name__, elapsed_ms)
+        logger.info("Выполнено %s (%.2f мс)", op_name, elapsed_ms)
         return result
 
     return wrapper
@@ -210,12 +217,21 @@ class CourseService:
         description: str = "",
     ) -> LabWork:
         """Создает и регистрирует новую лабораторную работу."""
+        if isinstance(deadline, str):
+            try:
+                parsed_deadline = date.fromisoformat(deadline)
+            except ValueError as err:
+                raise ValidationError(
+                    f"Некорректная дата дедлайна: {deadline!r}."
+                ) from err
+        else:
+            parsed_deadline = deadline
         with self.transaction():
             lab = LabWork(
                 lab_id=lab_id,
                 title=title,
                 max_score=max_score,
-                deadline=deadline,
+                deadline=parsed_deadline,
                 tags=set(tags),
                 description=description,
             )
@@ -566,7 +582,7 @@ class CourseService:
         """Сравнивает пиковую память построения отчета списком и генератором через tracemalloc."""
         was_tracing = tracemalloc.is_tracing()
 
-        def generate_rows(count: int) -> Iterator[dict[str, object]]:
+        def generate_rows(count: int) -> Iterator[_ProfileRow]:
             for idx in range(count):
                 yield {
                     "student_id": f"s{idx:05d}",
@@ -587,13 +603,11 @@ class CourseService:
 
         list_total, list_peak = measure(
             lambda: sum(
-                float(row["average_score"]) for row in list(generate_rows(sample_size))
+                row["average_score"] for row in list(generate_rows(sample_size))
             )
         )
         gen_total, gen_peak = measure(
-            lambda: sum(
-                float(row["average_score"]) for row in generate_rows(sample_size)
-            )
+            lambda: sum(row["average_score"] for row in generate_rows(sample_size))
         )
 
         if was_tracing:

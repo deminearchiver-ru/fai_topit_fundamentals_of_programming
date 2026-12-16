@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 import tracemalloc
+from pathlib import Path
 
 from course_tracker.cli import run_cli
 from course_tracker.exceptions import StorageError

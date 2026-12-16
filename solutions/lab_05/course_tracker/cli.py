@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import shlex
+from pathlib import Path
 
 from course_tracker import __version__
 from course_tracker.exceptions import CourseTrackerError
@@ -101,28 +101,15 @@ def _print_import_result(label: str, result) -> None:
         print(f"  Строка {line_no}: {reason}")
 
 
-def _handle_command(service: CourseService, tokens: list[str]) -> bool:
-    """Выполняет разобранную команду. Возвращает False для завершения цикла."""
+def _handle_student(service: CourseService, tokens: list[str]) -> bool:
     match tokens:
-        case ["help"]:
-            print(HELP_TEXT)
-
-        case ["exit"]:
-            service.save()
-            print("Работа завершена.")
-            return False
-
-        # --- Студенты ---
         case ["student", "add", student_id, full_name, group]:
             student = service.add_student(student_id, full_name, group)
             print(f"Студент {student.student_id} добавлен.")
-
         case ["student", "list"]:
             _print_students(service.list_students("id"))
-
         case ["student", "list", sort_by]:
             _print_students(service.list_students(sort_by))
-
         case ["student", "show", student_id]:
             s = service.get_student(student_id)
             status = "активен" if s.active else "неактивен"
@@ -130,19 +117,21 @@ def _handle_command(service: CourseService, tokens: list[str]) -> bool:
                 f"ID: {s.student_id}\nИмя: {s.full_name}\nГруппа: {s.group}\n"
                 f"Дата регистрации: {s.registered_at.isoformat()}\nСтатус: {status}"
             )
-
         case ["student", "deactivate", student_id]:
             service.set_student_active(student_id, False)
             print(f"Студент {student_id} деактивирован.")
-
         case ["student", "activate", student_id]:
             service.set_student_active(student_id, True)
             print(f"Студент {student_id} активирован.")
-
         case ["student", "search", query]:
             _print_students(service.search_students(query))
+        case _:
+            return False
+    return True
 
-        # --- Лабораторные работы ---
+
+def _handle_lab(service: CourseService, tokens: list[str]) -> bool:
+    match tokens:
         case ["lab", "add", lab_id, title, raw_max, deadline, raw_tags, *rest] if (
             len(rest) <= 1
         ):
@@ -151,10 +140,8 @@ def _handle_command(service: CourseService, tokens: list[str]) -> bool:
             description = rest[0] if rest else ""
             lab = service.add_lab(lab_id, title, max_score, deadline, tags, description)
             print(f"Лабораторная работа {lab.lab_id} добавлена.")
-
         case ["lab", "list"]:
             _print_labs(service.list_labs())
-
         case ["lab", "show", lab_id]:
             lab = service.get_lab(lab_id)
             tags = ", ".join(sorted(lab.tags)) if lab.tags else "нет"
@@ -163,22 +150,24 @@ def _handle_command(service: CourseService, tokens: list[str]) -> bool:
                 f"ID: {lab.lab_id}\nНазвание: {lab.title}\nОписание: {desc}\n"
                 f"Макс. балл: {lab.max_score:g}\nДедлайн: {lab.deadline.isoformat()}\nТеги: {tags}"
             )
-
         case ["lab", "search", query]:
             _print_labs(service.search_labs(query))
+        case _:
+            return False
+    return True
 
-        # --- Попытки ---
+
+def _handle_submission(service: CourseService, tokens: list[str]) -> bool:
+    match tokens:
         case ["submit", student_id, lab_id, raw_score, *rest] if len(rest) <= 1:
             score = _parse_float(raw_score, "Результат")
             comment = rest[0] if rest else ""
             sub = service.submit(student_id, lab_id, score, comment)
             print(f"Сохранена попытка № {sub.attempt}.")
-
         case ["submission", "accept", student_id, lab_id, raw_attempt]:
             attempt = _parse_int(raw_attempt, "Номер попытки")
             service.update_submission_status(student_id, lab_id, attempt, "accepted")
             print("Попытка принята.")
-
         case ["submission", "reject", student_id, lab_id, raw_attempt, *rest] if (
             len(rest) <= 1
         ):
@@ -188,7 +177,6 @@ def _handle_command(service: CourseService, tokens: list[str]) -> bool:
                 student_id, lab_id, attempt, "rejected", reason
             )
             print("Попытка отклонена.")
-
         case ["history", student_id]:
             history = service.get_history(student_id)
             if len(history) == 0:
@@ -200,8 +188,13 @@ def _handle_command(service: CourseService, tokens: list[str]) -> bool:
                         f"[{item.submitted_at:%Y-%m-%d %H:%M}] {item.laboratory_id} "
                         f"попытка #{item.attempt}: {item.score:.2f} ({item.status}){comment}"
                     )
+        case _:
+            return False
+    return True
 
-        # --- Отчеты ---
+
+def _handle_report(service: CourseService, tokens: list[str]) -> bool:
+    match tokens:
         case ["report", "student", student_id]:
             rep = service.report_student(student_id)
             student = rep["student"]
@@ -212,7 +205,6 @@ def _handle_command(service: CourseService, tokens: list[str]) -> bool:
             print(f"Лучший результат: {rep['best_score']:.2f}/{rep['best_lab_max']:g}")
             print(f"Средний результат: {rep['average_score']:.2f}")
             print(f"Несданные работы: {missing}")
-
         case ["report", "group"]:
             rep = service.report_group()
             leaders = (
@@ -231,7 +223,6 @@ def _handle_command(service: CourseService, tokens: list[str]) -> bool:
             print("Распределение средних баллов:")
             for bucket, count in rep["distribution"].items():
                 print(f"  {bucket}: {count}")
-
         case ["report", "lab", lab_id]:
             rep = service.report_lab(lab_id)
             lab = rep["lab"]
@@ -245,7 +236,6 @@ def _handle_command(service: CourseService, tokens: list[str]) -> bool:
             print("Распределение результатов (%):")
             for bucket, count in rep["distribution"].items():
                 print(f"  {bucket}: {count}")
-
         case ["report", "missing"]:
             missing_map = service.report_missing()
             if not missing_map:
@@ -254,46 +244,46 @@ def _handle_command(service: CourseService, tokens: list[str]) -> bool:
                 for student_id, labs in missing_map.items():
                     names = ", ".join(lab.lab_id for lab in labs) or "все сданы"
                     print(f"{student_id}: {names}")
-
         case ["top"]:
             _print_top(service, 5)
-
         case ["top", raw_limit]:
             _print_top(service, _parse_int(raw_limit, "Лимит рейтинга"))
+        case _:
+            return False
+    return True
 
-        # --- Импорт, экспорт и сохранение ---
+
+def _handle_storage_and_state(service: CourseService, tokens: list[str]) -> bool:
+    match tokens:
         case ["import", "students", raw_path]:
             _print_import_result("студенты", service.import_students(Path(raw_path)))
-
         case ["import", "submissions", raw_path]:
             _print_import_result("попытки", service.import_submissions(Path(raw_path)))
-
         case ["export", "json", raw_path]:
             service.export_json(Path(raw_path))
             print(f"Отчет экспортирован в JSON: {raw_path}")
-
         case ["export", "csv", raw_path]:
             service.export_csv(Path(raw_path))
             print(f"Отчет экспортирован в CSV: {raw_path}")
-
         case ["save"]:
             service.save()
             print("Данные сохранены.")
-
-        # --- Снимки и отмена ---
         case ["snapshot", "create"]:
             service.create_snapshot()
             print("Снимок состояния создан.")
-
         case ["snapshot", "restore"]:
             service.restore_snapshot()
             print("Состояние восстановлено из снимка.")
-
         case ["undo"]:
             service.undo()
             print("Последнее изменение отменено.")
+        case _:
+            return False
+    return True
 
-        # --- Анализ памяти ---
+
+def _handle_memory(service: CourseService, tokens: list[str]) -> bool:
+    match tokens:
         case ["memory"]:
             stats = service.memory_stats()
             print(
@@ -307,7 +297,6 @@ def _handle_command(service: CourseService, tokens: list[str]) -> bool:
             )
             print(f"Текущая память: {stats['current_bytes']:,} байт")
             print(f"Пиковая память: {stats['peak_bytes']:,} байт")
-
         case ["memory", "profile"]:
             prof = service.memory_profile()
             print(f"Профилирование отчета ({prof['sample_size']:,} записей):")
@@ -320,10 +309,32 @@ def _handle_command(service: CourseService, tokens: list[str]) -> bool:
             print(
                 f"  Отношение пиковой памяти (список / генератор): {prof['ratio']:.1f}x"
             )
-
         case _:
-            print("Неизвестная команда или неверное число аргументов. Введите help.")
+            return False
+    return True
 
+
+def _handle_command(service: CourseService, tokens: list[str]) -> bool:
+    """Выполняет разобранную команду. Возвращает False для завершения цикла."""
+    match tokens:
+        case ["help"]:
+            print(HELP_TEXT)
+            return True
+        case ["exit"]:
+            service.save()
+            print("Работа завершена.")
+            return False
+
+    handlers = (
+        _handle_student,
+        _handle_lab,
+        _handle_submission,
+        _handle_report,
+        _handle_storage_and_state,
+        _handle_memory,
+    )
+    if not any(handler(service, tokens) for handler in handlers):
+        print("Неизвестная команда или неверное число аргументов. Введите help.")
     return True
 
 

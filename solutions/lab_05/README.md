@@ -16,24 +16,22 @@
 
 ## Требования к Python
 
-- Python **3.11** или новее.
+- Python **3.11** или новее и менеджер проектов `uv`.
 - Код приложения использует только стандартную библиотеку Python.
-- Для запуска модульных тестов требуется `pytest`.
+- Инструменты разработки (`pytest`, `ruff`, `ty`) описаны в группе `dev` файла `pyproject.toml` и зафиксированы в `uv.lock`.
 
 ## Создание виртуального окружения и установка зависимостей
 
 Из директории `solutions/lab_05`:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
+uv sync
 ```
 
 ## Запуск приложения
 
 ```bash
-python -m course_tracker
+uv run python -m course_tracker
 ```
 
 При старте приложение загружает сохранённое состояние из `data/state.json` (если файл отсутствует — начинает с пустого курса) и открывает интерактивное приглашение `course-tracker>`. Журнал операций записывается в `logs/course_tracker.log`.
@@ -74,12 +72,15 @@ python -m course_tracker
 | `memory` | Показать число объектов, размеры коллекций и память `tracemalloc` |
 | `memory profile` | Сравнить пиковую память списка и генератора через `tracemalloc` |
 
-## Запуск тестов
+## Запуск тестов и проверок качества
 
 Из директории `solutions/lab_05`:
 
 ```bash
-pytest -v
+uv run pytest -v
+uv run ruff check
+uv run ruff format --check
+uv run ty check
 ```
 
 ## Форматы JSON и CSV

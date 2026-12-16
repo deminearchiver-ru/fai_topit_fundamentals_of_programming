@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
 import csv
-from dataclasses import dataclass
 import io
 import json
 import os
-from pathlib import Path
 import tempfile
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from course_tracker.exceptions import CourseTrackerError, StorageError

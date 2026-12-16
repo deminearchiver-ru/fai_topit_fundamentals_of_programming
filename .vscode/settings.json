@@ -1,6 +1,28 @@
 {
   "[python]": {
     "editor.defaultFormatter": "charliermarsh.ruff",
-    "editor.formatOnSave": true
-  }
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+      "source.fixAll.ruff": "explicit",
+      "source.organizeImports.ruff": "explicit"
+    }
+  },
+  "ruff.configurationPreference": "filesystemFirst",
+  "ruff.importStrategy": "fromEnvironment",
+  "python.languageServer": "None",
+  "ty.importStrategy": "fromEnvironment",
+  "ty.diagnosticMode": "openFilesOnly",
+  "ty.configuration": {
+    "environment": {
+      "root": ["./solutions/lab_05", "."]
+    }
+  },
+  "python-envs.alwaysUseUv": true,
+  "python-envs.pythonProjects": [
+    {
+      "path": "solutions/lab_05",
+      "envManager": "ms-python.python:venv",
+      "packageManager": "ms-python.python:pip"
+    }
+  ]
 }
